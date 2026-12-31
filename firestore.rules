@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// Manhattan Hotel Basic School Volleyball League
+// BEFORE PUBLISHING: replace organiser@example.com (one place, below) with the
+// exact email of the organiser account you created in Firebase Authentication.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'organiser@example.com';
+    }
+
+    // The team this signed-in school is allowed to register players for.
+    function schoolTeam() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/schools/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/schools/$(request.auth.uid)).data.teamId
+        : null;
+    }
+
+    // Registration window, judged by the SERVER clock (request.time).
+    function regOpen() {
+      let c = get(/databases/$(database)/documents/league/config).data;
+      return c.regOpens != null && c.regCloses != null
+        && request.time >= c.regOpens && request.time < c.regCloses;
+    }
+
+    // League name, dates, registration window. Everyone reads, organiser writes.
+    match /league/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /teams/{teamId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // One document per week. Schools and visitors only ever see published weeks.
+    match /weeks/{weekId} {
+      allow read: if isAdmin() || resource.data.published == true;
+      allow write: if isAdmin();
+    }
+
+    // Which team each school login belongs to (set by the organiser).
+    match /schools/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Access codes. Organiser only.
+    match /secrets/{teamId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Public part of a player: name, class, jersey, position, photo.
+    match /players/{playerId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == request.resource.data.team && regOpen());
+      allow update: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == resource.data.team
+            && request.resource.data.team == resource.data.team && regOpen());
+      allow delete: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == resource.data.team && regOpen());
+    }
+
+    // Private part: date of birth and consent. Only the player's own school and the organiser.
+    match /playerPrivate/{playerId} {
+      allow read: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == resource.data.team);
+      allow create: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == request.resource.data.team && regOpen());
+      allow update: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == resource.data.team
+            && request.resource.data.team == resource.data.team && regOpen());
+      allow delete: if isAdmin()
+        || (schoolTeam() != null && schoolTeam() == resource.data.team && regOpen());
+    }
+  }
+}
