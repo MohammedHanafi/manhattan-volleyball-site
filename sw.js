@@ -1,7 +1,7 @@
 /* Keeps the app available offline once it has been opened with a connection.
    Network first, so a new version arrives as soon as the phone is online; the saved copy is the fallback.
    Scores and registrations live in the online database, never in this cache. */
-const CACHE = "vbl-manhattan-v2";
+const CACHE = "vbl-manhattan-v3";
 const FILES = ["./", "index.html", "firebase-config.js", "firebase-bundle.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

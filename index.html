@@ -33,7 +33,7 @@ h3{font:700 16px var(--hd);letter-spacing:.03em;text-transform:uppercase;margin:
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{min-width:0}.grow{flex:1}
 label.f{display:block;font:600 12.5px var(--bf);color:var(--mu);margin:8px 0 3px}
-input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],input[type=email],input[type=datetime-local],select{width:100%;border:1px solid var(--bd);background:var(--card);border-radius:9px;padding:9px 10px;min-height:42px}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],input[type=email],input[type=tel],input[type=datetime-local],select{width:100%;border:1px solid var(--bd);background:var(--card);border-radius:9px;padding:9px 10px;min-height:42px}
 input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2>*{min-width:0}
 .msg{border-radius:9px;padding:9px 11px;margin:8px 0;font-size:14px;background:var(--sub)}.msg.bad{background:rgba(179,57,46,.12);color:var(--bad)}.msg.ok{background:rgba(29,122,70,.12);color:var(--ok)}.msg.wn{background:rgba(168,90,18,.12);color:var(--wn)}
@@ -78,10 +78,23 @@ table.lt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px
 .ph{display:flex;gap:10px;align-items:center}.ph .av{width:60px;height:60px}
 :focus-visible{outline:3px solid var(--gd);outline-offset:2px}
 @media (max-width:380px){h1{font-size:22px}.lt td.l{font-size:13px}.strip b{font-size:15px}}
+
+.cos{margin:6px 0 2px}.cos .cl{font:700 12px var(--bf);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:2px}
+.co{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd)}.co:last-child{border:0}.co .nm{font-weight:700}.co .in{font-size:12.5px;color:var(--mu)}
+.bp{font-size:12.5px;color:var(--tx);text-align:center;margin-top:4px;background:var(--r2);border-radius:8px;padding:3px 8px}
+.aw{display:flex;gap:10px;align-items:center;margin:0 0 8px}.aw .nm{font-weight:700}.aw .in{font-size:12.5px;color:var(--mu)}
+.aw .rk2{font:700 20px var(--hd);min-width:28px;text-align:center;color:var(--nv)}
+.aw .cnt{text-align:center;min-width:44px}.aw .cnt b{font:700 22px var(--hd);display:block;line-height:1}.aw .cnt small{font-size:11px;color:var(--mu)}
+.aw .trophy{font-size:22px;color:var(--gd2);min-width:28px;text-align:center}
+.tag.q{background:var(--gd);color:var(--gdx)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .aw .rk2{color:var(--gd)}}
+:root[data-theme="dark"] .aw .rk2{color:var(--gd)}
+nav#nav button{font-size:12.5px;padding-left:0;padding-right:0}
 </style></head><body><div id="app"><header class="top" id="head"></header><div class="net" id="net" hidden>Offline. Showing the last saved data.</div><div class="demo" id="demo" hidden></div><main id="view" aria-live="polite"></main></div><nav id="nav" aria-label="Sections"></nav><script src="firebase-config.js"></script><script src="firebase-bundle.js"></script><script>window.VBL_BUILD="site";
 /*LOGIC*/
 const DEFAULT_NAME="MANHATTAN HOTEL BASIC SCHOOL VOLLEYBALL LEAGUE";
 const PRE={w2:{best:3,label:"Best of 3 sets · win 2 pts, loss 0"},s3:{best:3,label:"Best of 3 sets · 2-0 gives 3/0, 2-1 gives 2/1"},f5:{best:5,label:"Best of 5 sets · 3-0 or 3-1 gives 3 pts, 3-2 gives 2 and 1"}};
+const ROLES=["Head coach","Assistant coach"];
 const DIVS=["Female","Male"],POS=["Setter","Outside hitter","Middle blocker","Opposite","Libero"],CLASSES=["JHS 1","JHS 2","JHS 3"];
 const clean=s=>String(s==null?"":s).trim().replace(/\s+/g," ");
 const num=v=>(v===""||v==null||isNaN(v))?null:+v;
@@ -124,18 +137,23 @@ const codeOk=c=>{c=normCode(c);return c.length==8&&[...c].every(x=>CODE_ALPHA.in
 
 /* normalisers */
 function normCfg(c){c=c&&typeof c=="object"?c:{};const ms=v=>{v=Number(v);return Number.isFinite(v)&&v>0?Math.round(v):0};
- return{name:clean(c.name)||DEFAULT_NAME,host:clean(c.host)||"Royals Volleyball Club",venue:clean(c.venue),scoring:PRE[c.scoring]?c.scoring:"f5",regOpens:ms(c.regOpens),regCloses:ms(c.regCloses)}}
+ return{name:clean(c.name)||DEFAULT_NAME,host:clean(c.host)||"Royals Volleyball Club",venue:clean(c.venue),scoring:PRE[c.scoring]?c.scoring:"f5",regOpens:ms(c.regOpens),regCloses:ms(c.regCloses),awardMin:Math.max(1,Math.min(20,Math.round(Number(c.awardMin))||2))}}
 function shortOf(n){const w=clean(n).replace(/[^A-Za-z0-9 ]/g,"").split(" ").filter(Boolean);if(!w.length)return"TEAM";
  return (w.length>1?w.map(x=>x[0]).join(""):w[0].slice(0,3)).toUpperCase().slice(0,4)}
 function normTeam(t){if(!t||!clean(t.n)||!DIVS.includes(t.d)||t.id==null||t.id==="")return null;return{id:String(t.id),n:clean(t.n),d:t.d,short:clean(t.short).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4)||shortOf(t.n)}}
 const blankSets=()=>Array.from({length:10},()=>"");
 function normMatch(m){if(!m||!DIVS.includes(m.d)||m.h==null||m.a==null||String(m.h)==String(m.a)||m.id==null||m.id==="")return null;
  const sets=Array.from({length:10},(_,i)=>{const v=Array.isArray(m.sets)?m.sets[i]:"";return v===""||v==null||isNaN(v)||+v<0?"":+v});
- return{id:String(m.id),d:m.d,h:String(m.h),a:String(m.a),date:isoOk(m.date)?m.date:"",time:/^\d{2}:\d{2}$/.test(m.time||"")?m.time:"",venue:clean(m.venue),sets,wo:m.wo=="h"||m.wo=="a"?m.wo:""}}
+ return{id:String(m.id),d:m.d,h:String(m.h),a:String(m.a),date:isoOk(m.date)?m.date:"",time:/^\d{2}:\d{2}$/.test(m.time||"")?m.time:"",venue:clean(m.venue),sets,wo:m.wo=="h"||m.wo=="a"?m.wo:"",mvp:clean(m.mvp),mvpn:clean(m.mvpn).slice(0,60),mvpt:m.mvpt==null?"":String(m.mvpt)}}
 function normWeek(w){const n=Math.round(+(w&&w.n));if(!w||!Number.isFinite(n)||n<1)return null;
  return{n,published:w.published===true,matches:(Array.isArray(w.matches)?w.matches:[]).map(normMatch).filter(Boolean)}}
 function normPlayer(p){if(!p||!clean(p.n)||p.team==null||p.team===""||p.id==null||p.id==="")return null;
  return{id:String(p.id),team:String(p.team),n:clean(p.n),cls:CLASSES.includes(p.cls)?p.cls:"",jn:p.jn===""||p.jn==null||isNaN(p.jn)?"":Math.max(0,Math.min(99,Math.round(+p.jn))),pos:POS.includes(p.pos)?p.pos:"",photo:typeof p.photo=="string"&&p.photo.startsWith("data:image/")?p.photo:"",reg:String(p.reg||"")}}
+
+function normCoach(c){if(!c||!clean(c.n)||c.team==null||c.team===""||c.id==null||c.id==="")return null;
+ return{id:String(c.id),team:String(c.team),n:clean(c.n),role:ROLES.includes(c.role)?c.role:ROLES[0]}}
+function normAward(a){if(!a||!clean(a.title)||!clean(a.n)||a.id==null||a.id==="")return null;
+ return{id:String(a.id),title:clean(a.title).slice(0,60),d:DIVS.includes(a.d)?a.d:"",n:clean(a.n).slice(0,60),t:clean(a.t).slice(0,60),who:a.who=="coach"?"coach":"player"}}
 
 /* scoring */
 const maxSets=S=>PRE[S.cfg.scoring].best,need=S=>maxSets(S)==5?3:2;
@@ -201,14 +219,35 @@ function checkPlayer(list,priv,p,pv,skipId){const n=clean(p.n);if(!n)return"Type
  if(list.some(x=>x.id!==skipId&&x.n.toLowerCase()==n.toLowerCase()&&priv[x.id]&&priv[x.id].dob==pv.dob))return n+" is already registered in this team with that date of birth.";
  if(skipId==null&&!pv.consent)return"Tick the box to confirm the parent or guardian has agreed.";return""}
 
+/* coaches */
+const cleanPhone=s=>String(s==null?"":s).replace(/[\s\-().]/g,"");
+const phoneOk=s=>/^\+?\d{9,15}$/.test(cleanPhone(s));
+const rosterC=(coaches,tid)=>((coaches||{})[tid]||[]).slice().sort((x,y)=>ROLES.indexOf(x.role)-ROLES.indexOf(y.role)||x.n.localeCompare(y.n));
+function checkCoach(list,c,pv,skipId){const n=clean(c.n);if(!n)return"Type the coach's name.";if(!ROLES.includes(c.role))return"Pick the coach's role.";
+ if(!phoneOk(pv.phone))return"Enter a phone number with 9 to 15 digits, for example 0244123456.";
+ const o=list.filter(x=>x.id!==skipId);if(o.length>=3)return"A team can have up to 3 coaches. Remove one first.";
+ if(c.role=="Head coach"&&o.some(x=>x.role=="Head coach"))return"This team already has a head coach. Choose Assistant coach.";
+ if(o.some(x=>x.n.toLowerCase()==n.toLowerCase()))return n+" is already registered as a coach for this team.";return""}
+
+/* best player of the match: the tally that guides the end-of-season awards */
+function mvpBoard(S,div){const M={};
+ fxList(S,true).filter(f=>f.d==div&&f.mvp).forEach(f=>{const r=result(f,S);if(!r||r.pend||r.wo)return;
+  const e=M[f.mvp]||(M[f.mvp]={id:f.mvp,n:f.mvpn||"(player)",team:f.mvpt||"",c:0,games:[]});e.c++;e.games.push({wk:f.wk,h:f.h,a:f.a});if(f.mvpn)e.n=f.mvpn;if(f.mvpt)e.team=f.mvpt});
+ const L=Object.values(M);L.sort((x,y)=>y.c-x.c||x.n.localeCompare(y.n));
+ L.forEach((x,i)=>{const p=L[i-1];if(p&&p.c==x.c){x.pos=p.pos;x.tie=p.tie=true}else x.pos=i+1;x.ok=x.c>=S.cfg.awardMin});return L}
+
 /* text for WhatsApp */
 const head=S=>S.cfg.name;
 function tableText(S,div){const wi=weekInfo(S,div);let o=head(S)+"\n"+div.toUpperCase()+" TABLE"+(wi.wk?" · WEEK "+wi.wk+(wi.date?" · "+fmtLong(wi.date).toUpperCase():""):"")+"\n";
  table(S,div).forEach(x=>{o+=x.pos+(x.tie?"=":"")+". "+x.n+"  P"+x.P+" W"+x.W+" L"+x.L+" SF"+x.SF+" SA"+x.SA+" SD"+(x.SD>0?"+":"")+x.SD+" Pts "+x.Pts+"\n"});return o}
 function fixturesText(S,list){let o=head(S)+"\nFIXTURES & RESULTS\n",last="";
  list.forEach(f=>{const k="Week "+f.wk+(f.date?" · "+fmtDate(f.date):"");if(k!=last){o+="\n"+k+"\n";last=k}
-  const sc=scoreStr(f,S);o+=(f.time?f.time+" ":"")+"["+f.d+"] "+team(S,f.h).n+" "+(sc?sc.split(" ")[0]:"v")+" "+team(S,f.a).n+"\n"});return o}
-function teamText(S,id){const t=team(S,id);let o=head(S)+"\n"+t.n.toUpperCase()+" ("+t.d+")\n";const L=roster(S.players,String(id));
+  const sc=scoreStr(f,S);o+=(f.time?f.time+" ":"")+"["+f.d+"] "+team(S,f.h).n+" "+(sc?sc.split(" ")[0]:"v")+" "+team(S,f.a).n+(sc&&f.mvpn&&!f.wo?" · Best player: "+f.mvpn:"")+"\n"});return o}
+function awardsText(S,div){let o=head(S)+"\n"+div.toUpperCase()+" BEST PLAYER TALLY\n(Qualified: "+S.cfg.awardMin+" or more)\n";const B=mvpBoard(S,div);
+ if(!B.length)o+="No best players picked yet.\n";B.forEach(x=>{o+=x.pos+(x.tie?"=":"")+". "+x.n+" ("+team(S,x.team).n+") "+x.c+(x.ok?" ✔":"")+"\n"});
+ const sa=(S.awards||[]).filter(a=>!a.d||a.d==div);if(sa.length){o+="\nSEASON AWARDS\n";sa.forEach(a=>{o+=a.title+": "+a.n+(a.t?" ("+a.t+")":"")+"\n"})}return o}
+function teamText(S,id){const t=team(S,id);let o=head(S)+"\n"+t.n.toUpperCase()+" ("+t.d+")\n";const L=roster(S.players,String(id)),C=rosterC(S.coaches,String(id));
+ if(C.length)o+="Coach"+(C.length==1?"":"es")+": "+C.map(c=>c.n+" ("+c.role+")").join(", ")+"\n";
  if(!L.length)return o+"No players registered yet.\n";L.forEach((p,i)=>{o+=(i+1)+". "+(p.jn!==""?"#"+p.jn+" ":"")+p.n+" ("+p.cls+")\n"});return o}
 const sortedFx=S=>fxList(S,false).sort((x,y)=>x.wk-y.wk||(x.date||"9999").localeCompare(y.date||"9999")||(x.time||"99").localeCompare(y.time||"99")||x.id.localeCompare(y.id));
 /*END*/
@@ -217,13 +256,13 @@ const sortedFx=S=>fxList(S,false).sort((x,y)=>x.wk-y.wk||(x.date||"9999").locale
 /* In-browser stand-in for Firebase: same interface, same permission rules. Used for the preview and the tests. */
 function createLocalStore(L,opts){
  opts=opts||{};const KEY="vbl-mh-demo-v1";let db=null,subs=[],uid=1;
- const d={mode:"local",cfg:L.normCfg({}),teams:[],weeks:[],players:{},priv:{},codes:{},session:{role:"visitor",teamId:"",label:""},loaded:false,online:true};
+ const d={mode:"local",cfg:L.normCfg({}),teams:[],weeks:[],players:{},priv:{},coaches:{},cpriv:{},awards:[],codes:{},session:{role:"visitor",teamId:"",label:""},loaded:false,online:true};
  const now=()=>(opts.now?opts.now():Date.now());
  const mk=p=>p+(uid++)+Math.random().toString(36).slice(2,6);
  function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
  function load(){try{const t=localStorage.getItem(KEY);if(t){const x=JSON.parse(t);if(x&&x.teams)return x}}catch(e){}return null}
  function seed(){const t0=now(),DAYMS=86400000;
-  const x={cfg:L.normCfg({regOpens:t0-7*DAYMS,regCloses:t0+10*DAYMS,venue:"Royals Golden Court, Kumawu"}),teams:[],weeks:[],players:[],priv:{},codes:{}};
+  const x={cfg:L.normCfg({regOpens:t0-7*DAYMS,regCloses:t0+10*DAYMS,venue:"Royals Golden Court, Kumawu"}),teams:[],weeks:[],players:[],priv:{},coaches:[],cpriv:{},awards:[],codes:{}};
   L.DIVS.forEach(dv=>["A","B","C","D"].forEach(l=>{const id=mk("t");x.teams.push({id,n:"Sample School "+l,d:dv,short:"SS"+l});x.codes[id]=L.genCode()}));
   const S={cfg:x.cfg,teams:x.teams,weeks:[],players:{}};let k=0;
   L.DIVS.forEach(dv=>{const r=L.genWeeks({...S,weeks:x.weeks},dv,true,()=>mk("m"));x.weeks=r.weeks});
@@ -232,12 +271,19 @@ function createLocalStore(L,opts){
    if(w.n<=2){const p=pat[k%4].slice(),flip=k%2;k++;for(let i=0;i<p.length;i+=2){m.sets[i]=flip?p[i+1]:p[i];m.sets[i+1]=flip?p[i]:p[i+1]}}})});
   const A=x.teams[0],names=[["Akosua Mensah","JHS 3","2012-03-14"],["Abena Owusu","JHS 2","2013-07-02"],["Ama Boateng","JHS 2","2013-11-21"],["Efua Asante","JHS 1","2014-01-30"]];
   names.forEach((p,i)=>{const id=mk("p");x.players.push({id,team:A.id,n:p[0],cls:p[1],jn:i+1,pos:["Setter","Libero","Opposite","Middle blocker"][i],photo:"",reg:"SSA-00"+(i+1)});x.priv[id]={dob:p[2],team:A.id,consent:true}});
+  const Bt=x.teams[1],Ct=x.teams[2];[[Bt,"Esi Quaye"],[Ct,"Adwoa Darko"]].forEach(([t,n])=>{const id=mk("p");x.players.push({id,team:t.id,n,cls:"JHS 3",jn:7,pos:"Libero",photo:"",reg:t.short+"-001"});x.priv[id]={dob:"2012-05-05",team:t.id,consent:true}});
+  const first={};x.players.forEach(p=>{if(!first[p.team])first[p.team]=p});
+  const tally={};x.weeks.forEach(w=>{if(w.n>2)return;w.matches.forEach(m=>{if(m.d!="Female")return;const c=[first[m.h],first[m.a]].filter(Boolean).sort((a,b)=>(tally[a.id]||0)-(tally[b.id]||0));const p=c[0];if(p){tally[p.id]=(tally[p.id]||0)+1;m.mvp=p.id;m.mvpn=p.n;m.mvpt=p.team}})});
+  [[A,"Kwame Addo","Head coach","0244123456"],[A,"Yaa Serwaa","Assistant coach","0201234567"]].forEach(c=>{const id=mk("c");x.coaches.push({id,team:c[0].id,n:c[1],role:c[2]});x.cpriv[id]={phone:c[3],team:c[0].id}});
   return x}
  function derive(){const adm=d.session.role=="admin";
   d.cfg=L.normCfg(db.cfg);d.teams=db.teams.map(L.normTeam).filter(Boolean);
   d.weeks=db.weeks.map(L.normWeek).filter(Boolean).filter(w=>adm||w.published).sort((a,b)=>a.n-b.n);
   d.players={};db.players.forEach(p=>{const q=L.normPlayer(p);if(q)(d.players[q.team]=d.players[q.team]||[]).push(q)});
   d.priv={};db.players.forEach(p=>{const v=db.priv[p.id];if(v&&(adm||(d.session.role=="school"&&d.session.teamId==p.team)))d.priv[p.id]=v});
+  d.coaches={};db.coaches.forEach(c=>{const q=L.normCoach(c);if(q)(d.coaches[q.team]=d.coaches[q.team]||[]).push(q)});
+  d.cpriv={};db.coaches.forEach(c=>{const v=db.cpriv[c.id];if(v&&(adm||(d.session.role=="school"&&d.session.teamId==c.team)))d.cpriv[c.id]=v});
+  d.awards=(db.awards||[]).map(L.normAward).filter(Boolean);
   d.codes=adm?{...db.codes}:{};d.loaded=true}
  function notify(){derive();subs.forEach(f=>{try{f()}catch(e){}})}
  const regOk=()=>L.regState(db.cfg,now()).state=="open";
@@ -246,7 +292,7 @@ function createLocalStore(L,opts){
  const adminOnly=()=>d.session.role=="admin"?"":"Only the organiser can do that.";
  const api={d,
   on(f){subs.push(f)},
-  async init(){db=load()||seed();if(opts.fresh)db=seed();save();notify()},
+  async init(){db=load()||seed();if(opts.fresh)db=seed();db.coaches=db.coaches||[];db.cpriv=db.cpriv||{};db.awards=db.awards||[];save();notify()},
   watchRoster(){},watchAll(){},
   setPreview(role,teamId){const t=db.teams.find(x=>x.id==teamId);d.session=role=="admin"?{role:"admin",teamId:"",label:"Organiser"}:role=="school"&&t?{role:"school",teamId:t.id,label:t.n}:{role:"visitor",teamId:"",label:""};notify()},
   async signInSchool(code){const c=L.normCode(code);if(!L.codeOk(c))return"That code does not look right. It has 8 letters and numbers.";
@@ -260,7 +306,7 @@ function createLocalStore(L,opts){
    if(db.teams.some(x=>x.id!=n.id&&x.d==n.d&&x.n.toLowerCase()==n.n.toLowerCase()))return n.n+" is already in the "+n.d.toLowerCase()+" division.";
    const i=db.teams.findIndex(x=>x.id==n.id);if(i<0)db.teams.push(n);else db.teams[i]=n;save();notify();return""},
   async deleteTeam(id){const e=adminOnly();if(e)return e;db.teams=db.teams.filter(t=>t.id!=id);delete db.codes[id];
-   db.players.filter(p=>p.team==id).forEach(p=>delete db.priv[p.id]);db.players=db.players.filter(p=>p.team!=id);db.weeks=L.dropTeam(db.weeks,id);save();notify();return""},
+   db.players.filter(p=>p.team==id).forEach(p=>delete db.priv[p.id]);db.players=db.players.filter(p=>p.team!=id);db.coaches.filter(c=>c.team==id).forEach(c=>delete db.cpriv[c.id]);db.coaches=db.coaches.filter(c=>c.team!=id);db.weeks=L.dropTeam(db.weeks,id);save();notify();return""},
   async makeCode(teamId){const e=adminOnly();if(e)return{err:e};const c=L.genCode();db.codes[teamId]=c;save();notify();return{code:c}},
   async saveWeeks(list){const e=adminOnly();if(e)return e;list.forEach(w=>{const n=L.normWeek(w);if(!n)return;const i=db.weeks.findIndex(x=>x.n==n.n);if(i<0)db.weeks.push(n);else db.weeks[i]=n});save();notify();return""},
   async deleteWeek(n){const e=adminOnly();if(e)return e;db.weeks=db.weeks.filter(w=>w.n!=n);save();notify();return""},
@@ -271,6 +317,13 @@ function createLocalStore(L,opts){
    const i=db.players.findIndex(x=>x.id==rec.id);if(i<0)db.players.push(rec);else db.players[i]=rec;db.priv[rec.id]={dob:pv.dob,team,consent:!!pv.consent};save();notify();return""},
   async deletePlayer(id){const p=db.players.find(x=>x.id==id);if(!p)return"";if(!can(p.team))return d.session.role=="school"&&d.session.teamId==p.team?CLOSED:"You can only change your own school.";
    db.players=db.players.filter(x=>x.id!=id);delete db.priv[id];save();notify();return""},
+  async saveCoach(c,pv){const team=String(c.team);if(!can(team))return d.session.role=="school"&&d.session.teamId==team?CLOSED:"You can only register coaches for your own school.";
+   const old=c.id?db.coaches.find(x=>x.id==c.id):null;if(c.id&&!old)return"That coach no longer exists.";if(old&&old.team!=team)return"A coach cannot be moved to another school.";
+   const rec=L.normCoach({...c,id:c.id||mk("c")});if(!rec)return"Check the coach details.";
+   const i=db.coaches.findIndex(x=>x.id==rec.id);if(i<0)db.coaches.push(rec);else db.coaches[i]=rec;db.cpriv[rec.id]={phone:pv.phone,team};save();notify();return""},
+  async deleteCoach(id){const c=db.coaches.find(x=>x.id==id);if(!c)return"";if(!can(c.team))return d.session.role=="school"&&d.session.teamId==c.team?CLOSED:"You can only change your own school.";
+   db.coaches=db.coaches.filter(x=>x.id!=id);delete db.cpriv[id];save();notify();return""},
+  async saveAwards(list){const e=adminOnly();if(e)return e;db.awards=list.map(L.normAward).filter(Boolean);save();notify();return""},
   async reset(){db=seed();save();notify();return""},
   _db:()=>db};
  return api}
@@ -280,10 +333,10 @@ function createLocalStore(L,opts){
 (function(){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const L={DIVS,CLASSES,POS,normCfg,normTeam,normWeek,normPlayer,regState,genCode,normCode,codeEmail,codeOk,genWeeks,dropTeam,nextSat,todayISO,addDays};
+const L={DIVS,CLASSES,POS,ROLES,normCoach,normAward,normCfg,normTeam,normWeek,normPlayer,regState,genCode,normCode,codeEmail,codeOk,genWeeks,dropTeam,nextSat,todayISO,addDays};
 const BUILD=window.VBL_BUILD||"site";
 let Store=null,S=null;
-const ui={tab:"table",tDiv:"Female",fDiv:"All",fWk:null,openTeam:"",rTeam:"",editP:"",editM:"",aTab:"league",aDiv:"Female",armed:"",armT:0,show:{},busy:{},photo:null,pend:false,copyBox:"",lastReg:"",prevTeam:"",loginErr:"",admLogin:false};
+const ui={tab:"table",wDiv:"Female",editC:"",tDiv:"Female",fDiv:"All",fWk:null,openTeam:"",rTeam:"",editP:"",editM:"",aTab:"league",aDiv:"Female",armed:"",armT:0,show:{},busy:{},photo:null,pend:false,copyBox:"",lastReg:"",prevTeam:"",loginErr:"",admLogin:false};
 const mkId=()=>"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isAdm=()=>S.session.role=="admin";
 const nowMs=()=>Date.now();
@@ -316,7 +369,7 @@ function renderDemo(){const el=$("#demo");if(S.mode!="local"){el.hidden=true;ret
  <div class="chips"><button data-a="prev" data-v="visitor" class="${ses.role=="visitor"?"on":""}">Visitor</button>
  <button data-a="prev" data-v="school" class="${ses.role=="school"?"on":""}">School</button>
  <button data-a="prev" data-v="admin" class="${ses.role=="admin"?"on":""}">Organiser</button></div>`}
-function renderNav(){const tabs=[["table","Table"],["fixtures","Fixtures"],["teams","Teams"],["register","Register"]];if(isAdm())tabs.push(["admin","Admin"]);
+function renderNav(){const tabs=[["table","Table"],["fixtures","Fixtures"],["teams","Teams"],["awards","Awards"],["register","Register"]];if(isAdm())tabs.push(["admin","Admin"]);
  if(!tabs.some(t=>t[0]==ui.tab))ui.tab="table";
  $("#nav").innerHTML=tabs.map(t=>`<button data-a="tab" data-v="${t[0]}" class="${ui.tab==t[0]?"on":""}" ${ui.tab==t[0]?'aria-current="page"':""}>${t[1]}</button>`).join("")}
 
@@ -340,12 +393,18 @@ function matchCard(f){const sc=scoreStr(f,S),r=result(f,S),H=team(S,f.h),A=team(
  return`<div class="mc"><div class="mt"><span>${esc(meta)}</span><span>${divTag(f.d)}${isAdm()&&!f.pub?' <span class="tag dr">Draft</span>':""}</span></div>
  <div class="mr"><span class="tm">${esc(H.n)}</span>${r&&!r.pend?`<span class="sc">${r.hs}–${r.as}</span>`:`<span class="sc v">v</span>`}<span class="tm r">${esc(A.n)}</span></div>
  ${r&&!r.pend?`<div class="sets">${r.wo?"Walkover":esc(setList(f,S).slice(0,r.hs+r.as).join("   "))}</div>`:""}
+ ${r&&!r.pend&&!r.wo&&f.mvpn?`<div class="bp">★ Best player: <b>${esc(f.mvpn)}</b>${f.mvpt?" ("+esc(team(S,f.mvpt).n)+")":""}</div>`:""}
  ${isAdm()?`<div class="row" style="margin-top:6px"><button class="btn sm" data-a="editm" data-id="${f.id}">${r&&!r.pend?"Edit result":"Enter result"}</button></div>`:""}</div>`}
+function mvpSelect(f,H,A){Store.watchRoster(f.h);Store.watchRoster(f.a);const all=[];
+ const grp=(id,t)=>{const l=roster(S.players,id);all.push(...l);return`<optgroup label="${esc(t.n)}">${l.map(p=>`<option value="${p.id}" ${f.mvp==p.id?"selected":""}>${esc((p.jn!==""?"#"+p.jn+" ":"")+p.n)}</option>`).join("")}</optgroup>`};
+ const g1=grp(f.h,H),g2=grp(f.a,A),gone=f.mvp&&!all.some(p=>p.id==f.mvp);
+ return`<label class="f">Best player of the match</label><select name="mvp"><option value="">Not picked yet</option>${gone?`<option value="${esc(f.mvp)}" selected>${esc(f.mvpn||"Player")} (no longer registered)</option>`:""}${g1}${g2}</select>`}
 function editMatch(f,H,A){const ms=maxSets(S);let g="";
  for(let i=0;i<ms;i++)g+=`<div class="setg"><span>Set ${i+1}</span><input type="number" inputmode="numeric" min="0" name="s${2*i}" value="${f.sets[2*i]}" aria-label="Set ${i+1} ${esc(H.n)}"><input type="number" inputmode="numeric" min="0" name="s${2*i+1}" value="${f.sets[2*i+1]}" aria-label="Set ${i+1} ${esc(A.n)}"></div>`;
  return`<form class="mc" data-f="match" data-wk="${f.wk}" data-id="${f.id}"><div class="mt"><b>${esc(H.n)} v ${esc(A.n)}</b>${divTag(f.d)}</div>
  <div class="setg"><span></span><span class="sm">${esc(H.n)}</span><span class="sm">${esc(A.n)}</span></div>${g}
  <p class="muted sm">Fill in only the sets that were played.</p>
+ ${mvpSelect(f,H,A)}
  <label class="f">Walkover</label><select name="wo"><option value="">No walkover</option><option value="h" ${f.wo=="h"?"selected":""}>${esc(H.n)} win by walkover</option><option value="a" ${f.wo=="a"?"selected":""}>${esc(A.n)} win by walkover</option></select>
  <div class="grid2"><div><label class="f">Date</label><input type="date" name="date" value="${f.date}"></div><div><label class="f">Time</label><input type="time" name="time" value="${f.time}"></div></div>
  <label class="f">Venue</label><input type="text" name="venue" value="${esc(f.venue)}">
@@ -359,8 +418,10 @@ function viewFixtures(){if(!S.weeks.length)return`<div class="empty">No fixtures
  return h+`<button class="btn" data-a="copyfx">Copy for WhatsApp</button>`}
 
 /* ---------- teams ---------- */
-function rosterHTML(t){Store.watchRoster(t.id);const list=roster(S.players,t.id);if(!list.length)return`<p class="muted">No players registered yet.</p>`;
- return list.map(p=>{const pv=S.priv[p.id],age=pv?ageOn(pv.dob):null;
+function coachRows(tid,edit,nolabel){const cs=rosterC(S.coaches,tid);if(!cs.length)return"";
+ return`<div class="cos">${nolabel?"":`<div class="cl">Coach${cs.length==1?"":"es"}</div>`}${cs.map(c=>{const pv=S.cpriv[c.id];return`<div class="co"><div class="grow"><div class="nm">${esc(c.n)}</div><div class="in">${esc(c.role)}${pv?" · "+esc(pv.phone):""}</div></div>${edit?`<button class="btn sm" data-a="editc" data-id="${c.id}">Edit</button><button class="btn bad sm" data-a="delc" data-id="${c.id}">${armLbl("dc"+c.id,"Remove")}</button>`:""}</div>`}).join("")}</div>`}
+function rosterHTML(t){Store.watchRoster(t.id);const list=roster(S.players,t.id),co=coachRows(t.id,false);if(!list.length)return co+`<p class="muted">No players registered yet.</p>`;
+ return co+list.map(p=>{const pv=S.priv[p.id],age=pv?ageOn(pv.dob):null;
   return`<div class="pl">${avatar(p)}<div class="jn">${p.jn!==""?"#"+p.jn:""}</div><div class="grow"><div class="nm">${esc(p.n)}</div><div class="in">${esc([p.cls,p.pos,p.reg].filter(Boolean).join(" · "))}${pv?" · DOB "+esc(pv.dob.slice(8)+"/"+pv.dob.slice(5,7)+"/"+pv.dob.slice(0,4))+(age!=null?" (age "+age+")":""):""}</div></div></div>`}).join("")}
 function viewTeams(){let h="";if(!S.teams.length)return`<div class="empty">No teams yet.</div>`;
  DIVS.forEach(dv=>{const ts=S.teams.filter(t=>t.d==dv).sort((a,b)=>a.n.localeCompare(b.n));if(!ts.length)return;h+=`<h2>${dv} teams</h2>`;
@@ -389,6 +450,13 @@ function playerForm(tid,list,r){const ed=ui.editP?list.find(p=>p.id==ui.editP):n
  <label class="f">Photo</label><div class="ph"><div id="phprev">${ph?`<img class="av" alt="" src="${esc(ph)}">`:`<div class="av">+</div>`}</div><div class="grow"><input type="file" id="pf" accept="image/*" aria-label="Choose a photo">${ph?`<button type="button" class="btn sm" data-a="nophoto" style="margin-top:6px">Remove photo</button>`:""}</div></div>
  ${ed?"":`<label class="f" style="display:flex;gap:0;align-items:flex-start;margin-top:12px"><input type="checkbox" name="consent"><span style="font-weight:500;color:var(--tx)">A parent or guardian has agreed to this child being registered and photographed for the league.</span></label>`}
  <div class="row" style="margin-top:12px"><button class="btn pri" type="submit" ${ui.busy.player?"disabled":""}>${ui.busy.player?"Saving…":ed?"Save changes":"Register player"}</button>${ed?'<button class="btn" type="button" data-a="cancelp">Cancel</button>':""}</div></form></div>`}
+function coachForm(list){const ed=ui.editC?list.find(c=>c.id==ui.editC):null,pv=ed?S.cpriv[ed.id]:null;
+ const dflt=ed?ed.role:(list.some(c=>c.role=="Head coach")?"Assistant coach":"Head coach");
+ return`<form data-f="coach" autocomplete="off" style="margin-top:10px"><h3 style="margin:0 0 4px">${ed?"Edit coach":"Register a coach"}</h3>
+ <label class="f" for="cn">Full name</label><input type="text" id="cn" name="n" value="${esc(ed?ed.n:"")}" required>
+ <div class="grid2"><div><label class="f" for="cr">Role</label><select id="cr" name="role">${ROLES.map(r=>`<option ${dflt==r?"selected":""}>${r}</option>`).join("")}</select></div>
+ <div><label class="f" for="cp">Phone number</label><input type="tel" id="cp" name="phone" inputmode="tel" placeholder="0244123456" value="${esc(pv?pv.phone:"")}" required></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn pri" type="submit" ${ui.busy.coach?"disabled":""}>${ui.busy.coach?"Saving…":ed?"Save changes":"Register coach"}</button>${ed?'<button class="btn" type="button" data-a="cancelc">Cancel</button>':""}</div></form>`}
 function viewRegister(){const ses=S.session;if(ses.role=="visitor")return signInCard();
  const r=regState(S.cfg,nowMs());let tid=ses.teamId,h="";
  if(isAdm()){if(!S.teams.some(t=>t.id==ui.rTeam))ui.rTeam=(S.teams[0]||{}).id||"";tid=ui.rTeam;
@@ -397,6 +465,8 @@ function viewRegister(){const ses=S.session;if(ses.role=="visitor")return signIn
  if(!tid)return h+`<div class="empty">Add a team first (Admin, Schools).</div>`;
  const t=team(S,tid);Store.watchRoster(tid);const list=roster(S.players,tid),can=isAdm()||r.state=="open";
  h+=`<div class="card">${regInfo(r)}${isAdm()?'<p class="muted sm" style="margin:6px 0 0">As organiser you can register or edit players at any time.</p>':""}</div>`;
+ const cl=rosterC(S.coaches,tid);
+ h+=`<div class="card"><h3 style="margin:0 0 4px">Coaches: ${cl.length}</h3>${cl.length?"":'<p class="muted" style="margin:0">No coach registered yet. Each school registers its coach here (up to 3, one head coach).</p>'}${coachRows(tid,can,true)}${can?coachForm(cl):""}</div>`;
  if(can)h+=playerForm(tid,list,r);else h+=`<div class="msg wn">${r.state=="upcoming"?"Registration has not opened yet.":r.state=="closed"?"Registration is closed.":"Registration dates are not set."} You can see your list below but cannot change it.</div>`;
  h+=`<h2>${esc(t.n)}: ${list.length} player${list.length==1?"":"s"}</h2>`;
  if(!list.length)h+=`<p class="muted">No players registered yet.</p>`;
@@ -404,6 +474,25 @@ function viewRegister(){const ses=S.session;if(ses.role=="visitor")return signIn
   h+=`<div class="card"><div class="pl" style="padding:0;border:0">${avatar(p)}<div class="jn">${p.jn!==""?"#"+p.jn:""}</div><div class="grow"><div class="nm">${esc(p.n)}</div><div class="in">${esc([p.cls,p.pos,p.reg].filter(Boolean).join(" · "))}${pv?" · DOB "+esc(pv.dob.slice(8)+"/"+pv.dob.slice(5,7)+"/"+pv.dob.slice(0,4))+(age!=null?" (age "+age+")":""):""}</div></div></div>
   ${can?`<div class="row" style="margin-top:8px"><button class="btn sm" data-a="editp" data-id="${p.id}">Edit</button><button class="btn bad sm" data-a="delp" data-id="${p.id}">${armLbl("dp"+p.id,"Remove")}</button></div>`:""}</div>`});
  if(list.length)h+=`<button class="btn" data-a="copyteam" data-id="${tid}">Copy list for WhatsApp</button>`;return h}
+
+/* ---------- awards ---------- */
+function awardForm(div){Store.watchAll();const B=mvpBoard(S,div),tally={};B.forEach(x=>tally[x.id]=x);const q=[],o=[],c=[];
+ S.teams.filter(t=>t.d==div).forEach(t=>{(S.players[t.id]||[]).forEach(p=>{const opt=`<option value="p:${p.id}">${esc(p.n)} · ${esc(t.n)}${tally[p.id]?" · "+tally[p.id].c+" best-player":""}</option>`;(tally[p.id]&&tally[p.id].ok?q:o).push(opt)});
+  rosterC(S.coaches,t.id).forEach(k=>c.push(`<option value="c:${k.id}">${esc(k.n)} · ${esc(t.n)} (coach)</option>`))});
+ const sug=["Best Player of the Season","Most Valuable Player","Best Setter","Best Libero","Best Attacker","Best Blocker","Coach of the Season"];
+ return`<form class="card" data-f="award"><h3 style="margin-top:0">Give a season award (${div.toLowerCase()})</h3>
+ <label class="f" for="at">Award</label><input type="text" id="at" name="title" list="awl" maxlength="60" placeholder="Best Player of the Season" required><datalist id="awl">${sug.map(s=>`<option value="${s}">`).join("")}</datalist>
+ <label class="f" for="aw">Winner</label><select id="aw" name="who" required><option value="">Choose…</option>${q.length?`<optgroup label="Qualified players">${q.join("")}</optgroup>`:""}${o.length?`<optgroup label="Other players">${o.join("")}</optgroup>`:""}${c.length?`<optgroup label="Coaches">${c.join("")}</optgroup>`:""}</select>
+ <div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Save award</button></div></form>`}
+function viewAwards(){const div=ui.wDiv,B=mvpBoard(S,div);let h=segDiv("wdiv",div,false);
+ h+=`<div class="card"><h3 style="margin:0 0 4px">Best Player of the Match</h3><p class="muted sm" style="margin:0">After every game the organiser picks the best player. A player with <b>${S.cfg.awardMin}</b> or more is qualified for the end-of-season awards.</p></div>`;
+ if(!B.length)h+=`<div class="empty">No best players picked yet in the ${div.toLowerCase()} division.</div>`;
+ B.forEach(x=>{const t=x.team?team(S,x.team):null;h+=`<div class="card aw"><div class="rk2">${x.pos}${x.tie?"=":""}</div><div class="grow"><div class="nm">${esc(x.n)}</div><div class="in">${t?esc(t.n)+" · ":""}${x.games.map(g=>"Wk "+g.wk).join(", ")}</div></div>${x.ok?'<span class="tag q">Qualified</span>':""}<div class="cnt"><b>${x.c}</b><small>award${x.c==1?"":"s"}</small></div></div>`});
+ const sa=S.awards.filter(a=>!a.d||a.d==div);h+=`<h2>Season awards</h2>`;
+ if(!sa.length)h+=`<p class="muted">No season awards have been given yet.</p>`;
+ sa.forEach(a=>{h+=`<div class="card aw"><div class="trophy" aria-hidden="true">★</div><div class="grow"><div class="nm">${esc(a.title)}</div><div class="in">${esc(a.n)}${a.t?" · "+esc(a.t):""}${a.who=="coach"?" (coach)":""}</div></div>${isAdm()?`<button class="btn bad sm" data-a="delaward" data-id="${a.id}">${armLbl("da"+a.id,"Remove")}</button>`:""}</div>`});
+ if(isAdm())h+=awardForm(div);
+ return h+`<button class="btn" data-a="copyawards">Copy for WhatsApp</button>`}
 
 /* ---------- admin ---------- */
 function viewAdmin(){const tabs=[["league","League"],["schools","Schools"],["fixtures","Fixtures"],["players","Players"]];
@@ -413,6 +502,7 @@ function admLeague(){const c=S.cfg;
  return`<form class="card" data-f="cfg"><h3 style="margin-top:0">League details</h3>
  <label class="f">League name</label><input type="text" name="name" value="${esc(c.name)}"><label class="f">Organiser line</label><input type="text" name="host" value="${esc(c.host)}"><label class="f">Default venue</label><input type="text" name="venue" value="${esc(c.venue)}">
  <label class="f">Scoring</label><select name="scoring">${Object.keys(PRE).map(k=>`<option value="${k}" ${c.scoring==k?"selected":""}>${esc(PRE[k].label)}</option>`).join("")}</select>
+ <label class="f">Best-player awards needed to qualify for the season awards</label><input type="number" name="awardMin" min="1" max="20" value="${c.awardMin}">
  <h3>Player registration period</h3><p class="muted sm" style="margin-top:0">Schools can register, edit and remove players only between these two times. The server locks it the moment the closing time passes.</p>
  <label class="f">Opens</label><input type="datetime-local" name="o" value="${toLocalInput(c.regOpens)}"><label class="f">Closes</label><input type="datetime-local" name="c" value="${toLocalInput(c.regCloses)}">
  <div class="msg">${esc(regLine(c,nowMs()))}</div><div class="row"><button class="btn pri" type="submit">Save league details</button></div></form>
@@ -439,11 +529,11 @@ function admFixtures(){const dv=ui.aDiv,tms=S.teams.filter(t=>t.d==dv);
   <div class="row" style="margin-top:8px"><button class="btn sm ${w.published?"":"gold"}" data-a="pub" data-id="${w.n}" data-v="${w.published?0:1}">${w.published?"Hide from schools":"Publish week"}</button><button class="btn sm" data-a="viewwk" data-id="${w.n}">Enter results</button><button class="btn sm bad" data-a="delwk" data-id="${w.n}">${armLbl("dw"+w.n,"Delete week")}</button></div></div>`});return h}
 function admPlayers(){Store.watchAll();const total=Object.values(S.players).reduce((n,l)=>n+l.length,0);
  let h=`<div class="card"><b>${total}</b> player${total==1?"":"s"} registered in total.<div class="row" style="margin-top:8px"><button class="btn sm" data-a="copyall">Copy every list for WhatsApp</button></div></div>`;
- DIVS.forEach(dv=>{const ts=S.teams.filter(t=>t.d==dv);if(!ts.length)return;h+=`<h2>${dv}</h2>`;ts.forEach(t=>{const n=(S.players[t.id]||[]).length;
-  h+=`<div class="card"><div class="row"><b class="grow">${esc(t.n)}</b><span class="${n?"":"muted"}">${n} player${n==1?"":"s"}</span><button class="btn sm" data-a="gotoreg" data-id="${t.id}">Open</button></div></div>`})});return h}
+ DIVS.forEach(dv=>{const ts=S.teams.filter(t=>t.d==dv);if(!ts.length)return;h+=`<h2>${dv}</h2>`;ts.forEach(t=>{const n=(S.players[t.id]||[]).length,k=(S.coaches[t.id]||[]).length;
+  h+=`<div class="card"><div class="row"><b class="grow">${esc(t.n)}</b><span class="${k?"":"muted"}">${k} coach${k==1?"":"es"}</span><span class="${n?"":"muted"}">${n} player${n==1?"":"s"}</span><button class="btn sm" data-a="gotoreg" data-id="${t.id}">Open</button></div></div>`})});return h}
 
 /* ---------- render ---------- */
-const VIEWS={table:viewTable,fixtures:viewFixtures,teams:viewTeams,register:viewRegister,admin:viewAdmin};
+const VIEWS={table:viewTable,fixtures:viewFixtures,teams:viewTeams,awards:viewAwards,register:viewRegister,admin:viewAdmin};
 function render(force){if(!S)return;if(!force&&typing()){ui.pend=true;return}ui.pend=false;
  const y=window.scrollY;renderHead();renderDemo();renderNav();
  const cb=ui.copyBox?`<div class="card"><label class="f" for="cpbox">Select all and copy</label><textarea id="cpbox" rows="8" style="width:100%" readonly>${esc(ui.copyBox)}</textarea><button class="btn sm" data-a="closecp">Close</button></div>`:"";
@@ -451,16 +541,17 @@ function render(force){if(!S)return;if(!force&&typing()){ui.pend=true;return}ui.
 
 /* ---------- actions ---------- */
 const A={
- tab(b){ui.tab=b.dataset.v;ui.editP="";ui.editM="";ui.photo=null;render(true);window.scrollTo(0,0)},
+ tab(b){ui.tab=b.dataset.v;ui.editP="";ui.editC="";ui.editM="";ui.photo=null;render(true);window.scrollTo(0,0)},
  prev(b){const v=b.dataset.v;if(v=="school"){const t=S.teams.find(x=>x.id==ui.prevTeam)||S.teams[0];Store.setPreview("school",t&&t.id)}else Store.setPreview(v)},
- tdiv(b){ui.tDiv=b.dataset.v;render(true)},fdiv(b){ui.fDiv=b.dataset.v;render(true)},adiv(b){ui.aDiv=b.dataset.v;render(true)},
+ tdiv(b){ui.tDiv=b.dataset.v;render(true)},wdiv(b){ui.wDiv=b.dataset.v;render(true)},fdiv(b){ui.fDiv=b.dataset.v;render(true)},adiv(b){ui.aDiv=b.dataset.v;render(true)},
  atab(b){ui.aTab=b.dataset.v;render(true)},
  closecp(){ui.copyBox="";render(true)},
  copytable(){copyText(tableText(S,ui.tDiv),"Table copied")},
  copyfx(){const wk=ui.fWk==null?currentWeek(S):ui.fWk;copyText(fixturesText(S,sortedFx(S).filter(f=>(ui.fDiv=="All"||f.d==ui.fDiv)&&(wk=="all"||f.wk==wk))),"Fixtures copied")},
  team(b){ui.openTeam=ui.openTeam==b.dataset.id?"":b.dataset.id;render(true)},
  copyteam(b){Store.watchRoster(b.dataset.id);copyText(teamText(S,b.dataset.id),"List copied")},
- copyall(){let o="";S.teams.forEach(t=>{if((S.players[t.id]||[]).length)o+=teamText(S,t.id)+"\n"});copyText(o||"No players yet.","All lists copied")},
+ copyawards(){copyText(awardsText(S,ui.wDiv),"Awards copied")},
+ copyall(){let o="";S.teams.forEach(t=>{if((S.players[t.id]||[]).length||(S.coaches[t.id]||[]).length)o+=teamText(S,t.id)+"\n"});copyText(o||"No players yet.","All lists copied")},
  admlogin(b,e){e.preventDefault();ui.admLogin=!ui.admLogin;render(true)},
  async signout(){await Store.signOut();ui.tab="table";ui.editP="";render(true)},
  editm(b){ui.editM=b.dataset.id;render(true)},cancelm(){ui.editM="";render(true)},
@@ -469,6 +560,9 @@ const A={
  gotoreg(b){ui.tab="register";ui.rTeam=b.dataset.id;render(true)},
  editp(b){ui.editP=b.dataset.id;ui.photo=null;render(true);window.scrollTo(0,0)},cancelp(){ui.editP="";ui.photo=null;render(true)},
  nophoto(){ui.photo="";render(true)},
+ editc(b){ui.editC=b.dataset.id;render(true);const n=$("#cn");if(n)n.scrollIntoView({block:"center"})},cancelc(){ui.editC="";render(true)},
+ async delc(b){if(!arm("dc"+b.dataset.id))return;reply(await Store.deleteCoach(b.dataset.id),"Coach removed")},
+ async delaward(b){if(!arm("da"+b.dataset.id))return;reply(await Store.saveAwards(S.awards.filter(a=>a.id!=b.dataset.id)),"Award removed")},
  async delp(b){if(!arm("dp"+b.dataset.id))return;reply(await Store.deletePlayer(b.dataset.id),"Player removed")},
  async newcode(b){const id=b.dataset.id;if(S.codes[id]&&!arm("nc"+id))return;ui.busy["c"+id]=true;render(true);const r=await Store.makeCode(id);ui.busy["c"+id]=false;
   if(r.err)toast(r.err,true);else{ui.show[id]=true;toast("New code ready")}render(true)},
@@ -488,17 +582,32 @@ const FORMS={
  async cfg(f){const d=new FormData(f),o=fromLocalInput(d.get("o")),c=fromLocalInput(d.get("c"));
   if(o&&c&&c<=o)return toast("The closing time must be after the opening time.",true);
   if(!clean(d.get("name")))return toast("The league needs a name.",true);
-  reply(await Store.saveCfg({name:d.get("name"),host:d.get("host"),venue:d.get("venue"),scoring:d.get("scoring"),regOpens:o,regCloses:c}),"Saved")},
+  reply(await Store.saveCfg({name:d.get("name"),host:d.get("host"),venue:d.get("venue"),scoring:d.get("scoring"),awardMin:d.get("awardMin"),regOpens:o,regCloses:c}),"Saved")},
  async addteam(f){const d=new FormData(f);const e=await Store.saveTeam({n:d.get("n"),d:d.get("d")});if(reply(e,"Team added"))f.reset()},
  async team(f){const d=new FormData(f),t=team(S,f.dataset.id);reply(await Store.saveTeam({id:t.id,n:d.get("n"),d:t.d,short:d.get("short")}),"Saved")},
  async sched(f){const d=new FormData(f),r=scheduleWeeks(S,d.get("start"),d.get("gap"),d.get("time"),d.get("venue"));if(r.err)return toast(r.err,true);if(!r.weeks.length)return toast("Generate fixtures first.",true);reply(await Store.saveWeeks(r.weeks),"Dates set")},
  async addm(f){const d=new FormData(f),r=addMatch(S,d.get("n"),ui.aDiv,d.get("h"),d.get("a"),mkId);if(r.err)return toast(r.err,true);reply(await Store.saveWeeks([r.week]),"Match added to week "+r.week.n+" (draft until you publish it)")},
  async match(f){const d=new FormData(f),w=cloneWeeks(S.weeks).find(x=>x.n==f.dataset.wk),m=w.matches.find(x=>x.id==f.dataset.id);
   for(let i=0;i<10;i++){const v=d.get("s"+i);m.sets[i]=v==null||v===""?"":+v}
-  m.wo=d.get("wo")||"";m.date=d.get("date")||"";m.time=d.get("time")||"";m.venue=clean(d.get("venue"));
+  m.wo=d.get("wo")||"";const mv=d.get("mvp")||"";
+  if(!mv){m.mvp="";m.mvpn="";m.mvpt=""}else{const pl=[...(S.players[m.h]||[]),...(S.players[m.a]||[])].find(p=>p.id==mv);
+   if(pl){m.mvp=pl.id;m.mvpn=pl.n;m.mvpt=pl.team}else if(mv!=m.mvp)return toast("Pick the best player from one of the two teams.",true)}
+  m.date=d.get("date")||"";m.time=d.get("time")||"";m.venue=clean(d.get("venue"));
   const e=m.wo?"":checkSets(m,S);if(e)return toast(e,true);const r=result(m,S);
   if(!m.wo&&!r&&m.sets.some(v=>v!==""))toast("Result saved, but the match is not finished yet, so it does not count in the table.");
   const err=await Store.saveWeeks([w]);if(reply(err,r&&!r.pend?"Result saved":null)){ui.editM="";render(true)}},
+ async coach(f){if(ui.busy.coach)return;const d=new FormData(f),tid=isAdm()?ui.rTeam:S.session.teamId,list=rosterC(S.coaches,tid),ed=ui.editC?list.find(c=>c.id==ui.editC):null;
+  const c={id:ed?ed.id:"",n:d.get("n"),team:tid,role:d.get("role")},pv={phone:cleanPhone(d.get("phone"))};
+  const e=checkCoach(list,c,pv,ed?ed.id:null);if(e)return toast(e,true);
+  ui.busy.coach=true;render(true);const err=await Store.saveCoach(c,pv);ui.busy.coach=false;
+  if(err&&err[0]!="~"){render(true);return toast(err,true)}
+  ui.editC="";render(true);toast(err?err.slice(1):(ed?"Saved":clean(c.n)+" registered as "+c.role))},
+ async award(f){const d=new FormData(f),v=String(d.get("who")||""),title=clean(d.get("title"));if(!title)return toast("Type the name of the award.",true);if(!v)return toast("Choose the winner.",true);
+  const kind=v[0]=="c"?"coach":"player",id=v.slice(2);let n="",t="";
+  if(kind=="player"){const p=Object.values(S.players).flat().find(x=>x.id==id);if(p){n=p.n;t=team(S,p.team).n}}else{const c=Object.values(S.coaches).flat().find(x=>x.id==id);if(c){n=c.n;t=team(S,c.team).n}}
+  if(!n)return toast("That person could not be found. Try again.",true);
+  if(S.awards.some(a=>a.title.toLowerCase()==title.toLowerCase()&&a.d==ui.wDiv&&a.n==n))return toast("That award is already recorded for "+n+".",true);
+  const e=await Store.saveAwards(S.awards.concat([{id:mkId(),title,d:ui.wDiv,n,t,who:kind}]));if(reply(e,"Award saved"))f.reset()},
  async player(f){if(ui.busy.player)return;const d=new FormData(f),tid=isAdm()?ui.rTeam:S.session.teamId,list=roster(S.players,tid),ed=ui.editP?list.find(p=>p.id==ui.editP):null,t=team(S,tid);
   const p={id:ed?ed.id:"",n:d.get("n"),team:tid,cls:d.get("cls"),jn:d.get("jn")===""?"":+d.get("jn"),pos:d.get("pos"),photo:ui.photo!==null?ui.photo:(ed?ed.photo:""),reg:ed?ed.reg:regNo(t,list)};
   const pv={dob:d.get("dob"),consent:ed?!(S.priv[ed.id]&&S.priv[ed.id].consent===false):d.get("consent")=="on"};
@@ -529,7 +638,7 @@ async function boot(){
  const C=window.VBL_CONFIG,live=C&&C.firebase&&C.firebase.apiKey&&!/PASTE|YOUR/i.test(C.firebase.apiKey)&&typeof window.VBL_createFirebaseStore=="function";
  if(live)Store=window.VBL_createFirebaseStore(C,L);
  else if(BUILD=="preview"||location.hash=="#demo")Store=createLocalStore(L,window.VBL_TEST||{});
- else{S={cfg:normCfg({}),session:{role:"visitor"},teams:[],weeks:[],players:{},priv:{},codes:{}};renderHead();$("#demo").hidden=true;return setupScreen()}
+ else{S={cfg:normCfg({}),session:{role:"visitor"},teams:[],weeks:[],players:{},priv:{},coaches:{},cpriv:{},awards:[],codes:{}};renderHead();$("#demo").hidden=true;return setupScreen()}
  S=Store.d;Store.on(()=>render());render(true);
  try{await Store.init()}catch(e){console.error(e);toast("Could not connect. Check the internet and reload.",true)}
  render(true)}
