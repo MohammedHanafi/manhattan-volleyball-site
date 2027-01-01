@@ -3,13 +3,13 @@
 // the rules in firestore.rules decide who can read or write what.
 window.VBL_CONFIG = {
   firebase: {
-    apiKey: "PASTE-API-KEY",
-    authDomain: "PASTE-PROJECT-ID.firebaseapp.com",
-    projectId: "PASTE-PROJECT-ID",
-    storageBucket: "PASTE-PROJECT-ID.firebasestorage.app",
-    messagingSenderId: "PASTE-SENDER-ID",
-    appId: "PASTE-APP-ID"
+    apiKey: "AIzaSyAeHAExpjf3tZ3ObyIX0LhrHSZNLfH63q8",
+    authDomain: "manhattan-volleyball.firebaseapp.com",
+    projectId: "manhattan-volleyball",
+    storageBucket: "manhattan-volleyball.firebasestorage.app",
+    messagingSenderId: "47021773401",
+    appId: "1:47021773401:web:e262e1de1cae969f2d1748"
   },
   // The exact email of the organiser account you create in step 3. Lower or upper case does not matter.
-  ORGANISER_EMAIL: "organiser@example.com"
+  ORGANISER_EMAIL: "hanafim58@gmail.com"
 };
