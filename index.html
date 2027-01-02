@@ -144,7 +144,7 @@ function normTeam(t){if(!t||!clean(t.n)||!DIVS.includes(t.d)||t.id==null||t.id==
 const blankSets=()=>Array.from({length:10},()=>"");
 function normMatch(m){if(!m||!DIVS.includes(m.d)||m.h==null||m.a==null||String(m.h)==String(m.a)||m.id==null||m.id==="")return null;
  const sets=Array.from({length:10},(_,i)=>{const v=Array.isArray(m.sets)?m.sets[i]:"";return v===""||v==null||isNaN(v)||+v<0?"":+v});
- return{id:String(m.id),d:m.d,h:String(m.h),a:String(m.a),date:isoOk(m.date)?m.date:"",time:/^\d{2}:\d{2}$/.test(m.time||"")?m.time:"",venue:clean(m.venue),sets,wo:m.wo=="h"||m.wo=="a"?m.wo:"",mvp:clean(m.mvp),mvpn:clean(m.mvpn).slice(0,60),mvpt:m.mvpt==null?"":String(m.mvpt)}}
+ return{id:String(m.id),d:m.d,h:String(m.h),a:String(m.a),date:isoOk(m.date)?m.date:"",time:/^\d{2}:\d{2}$/.test(m.time||"")?m.time:"",venue:clean(m.venue),court:/^[12]$/.test(String(m.court))?String(m.court):"",sets,wo:m.wo=="h"||m.wo=="a"?m.wo:"",mvp:clean(m.mvp),mvpn:clean(m.mvpn).slice(0,60),mvpt:m.mvpt==null?"":String(m.mvpt)}}
 function normWeek(w){const n=Math.round(+(w&&w.n));if(!w||!Number.isFinite(n)||n<1)return null;
  return{n,published:w.published===true,matches:(Array.isArray(w.matches)?w.matches:[]).map(normMatch).filter(Boolean)}}
 function normPlayer(p){if(!p||!clean(p.n)||p.team==null||p.team===""||p.id==null||p.id==="")return null;
@@ -199,6 +199,29 @@ function scheduleWeeks(S,start,gap,time,venue){if(!isoOk(start))return{err:"Pick
  const g=Math.max(0,Math.min(60,Math.round(+gap)||0));if(time&&!/^\d{2}:\d{2}$/.test(time))return{err:"Use a time like 10:00."};
  const ws=cloneWeeks(S.weeks);ws.forEach(w=>w.matches.forEach(m=>{m.date=addDays(start,(w.n-1)*g);if(time)m.time=time;if(venue)m.venue=clean(venue)}));
  return{weeks:ws}}
+/* scheduling: each match gets its own date and time slot */
+function timeAdd(t,mins){const p=String(t).split(":").map(Number),m=p[0]*60+p[1]+mins;return pad2(Math.floor(m/60))+":"+pad2(m%60)}
+function scheduleWeek(S,n,days,time,interval,perDay,venue,courts){
+ if(!/^\d{2}:\d{2}$/.test(time||""))return{err:"Pick the first kick-off time."};
+ const iv=Math.round(+interval);if(iv!==1&&iv!==2)return{err:"The gap between kick-offs must be 1 or 2 hours."};
+ const pd=Math.round(+perDay);if(!(pd>=1&&pd<=12))return{err:"Matches per day must be between 1 and 12."};
+ const cr=courts==null||courts===""?1:Math.round(+courts);if(cr!==1&&cr!==2)return{err:"Use 1 or 2 courts."};
+ const ds=[...new Set((days||[]).filter(isoOk))].sort();if(!ds.length)return{err:"Pick at least one playing day."};
+ if((days||[]).some(x=>x&&!isoOk(x)))return{err:"One of the dates is not valid."};
+ const ws=cloneWeeks(S.weeks),w=ws.find(x=>x.n==n);if(!w||!w.matches.length)return{err:"Week "+n+" has no matches yet."};
+ const slots=ds.length*pd;if(slots<w.matches.length)return{err:"Week "+n+" has "+w.matches.length+" matches but "+ds.length+" day"+(ds.length==1?"":"s")+" x "+pd+" per day = "+slots+" slots. Add a playing day or raise matches per day."};
+ if(timeAdd(time,(Math.ceil(Math.min(pd,w.matches.length)/cr)-1)*iv*60)>="24:00")return{err:"The last match would start after midnight. Start earlier or lower matches per day."};
+ w.matches.forEach((m,i)=>{const k=i%pd;m.date=ds[Math.floor(i/pd)];m.time=timeAdd(time,Math.floor(k/cr)*iv*60);m.court=cr==2?String(k%2+1):"";if(clean(venue))m.venue=clean(venue)});
+ return{weeks:ws,week:w,days:ds.filter((d,i)=>i*pd<w.matches.length)}}
+function scheduleWeekends(S,firstSat,sat,sun,time,interval,perDay,venue,courts){
+ if(!isoOk(firstSat))return{err:"Pick the date of the first Saturday."};if(new Date(firstSat+"T00:00:00Z").getUTCDay()!==6)return{err:fmtDate(firstSat)+" is not a Saturday."};
+ if(!sat&&!sun)return{err:"Tick Saturday, Sunday or both."};
+ let ws=cloneWeeks(S.weeks);const done=[];
+ for(const w of S.weeks.slice().sort((a,b)=>a.n-b.n)){if(!w.matches.length)continue;const base=addDays(firstSat,(w.n-1)*7),days=[];if(sat)days.push(base);if(sun)days.push(addDays(base,1));
+  const r=scheduleWeek({...S,weeks:ws},w.n,days,time,interval,perDay,venue,courts);if(r.err)return{err:r.err};ws=r.weeks;done.push(w.n)}
+ if(!done.length)return{err:"Generate fixtures first."};return{weeks:ws,count:done.length}}
+function schedSummary(S,week){const by={};week.matches.forEach(m=>{if(m.date)(by[m.date]=by[m.date]||[]).push(m.time)});
+ return Object.keys(by).sort().map(d=>fmtDate(d)+" "+[...new Set(by[d].filter(Boolean))].sort().join(", ")+(by[d].length>1?" ("+by[d].length+" matches)":"")).join(" · ")}
 function addMatch(S,n,div,h,a,mkId){if(!h||!a)return{err:"Pick both teams."};if(h==a)return{err:"A team cannot play itself."};
  const th=team(S,h),ta=team(S,a);if(th.d!=div||ta.d!=div)return{err:"Both teams must be in the "+div.toLowerCase()+" division."};
  n=Math.round(+n);if(!Number.isFinite(n)||n<1)return{err:"Pick a week number."};
@@ -242,7 +265,7 @@ function tableText(S,div){const wi=weekInfo(S,div);let o=head(S)+"\n"+div.toUppe
  table(S,div).forEach(x=>{o+=x.pos+(x.tie?"=":"")+". "+x.n+"  P"+x.P+" W"+x.W+" L"+x.L+" SF"+x.SF+" SA"+x.SA+" SD"+(x.SD>0?"+":"")+x.SD+" Pts "+x.Pts+"\n"});return o}
 function fixturesText(S,list){let o=head(S)+"\nFIXTURES & RESULTS\n",last="";
  list.forEach(f=>{const k="Week "+f.wk+(f.date?" · "+fmtDate(f.date):"");if(k!=last){o+="\n"+k+"\n";last=k}
-  const sc=scoreStr(f,S);o+=(f.time?f.time+" ":"")+"["+f.d+"] "+team(S,f.h).n+" "+(sc?sc.split(" ")[0]:"v")+" "+team(S,f.a).n+(sc&&f.mvpn&&!f.wo?" · Best player: "+f.mvpn:"")+"\n"});return o}
+  const sc=scoreStr(f,S);o+=(f.time?f.time+" ":"")+(f.court?"Court "+f.court+" ":"")+"["+f.d+"] "+team(S,f.h).n+" "+(sc?sc.split(" ")[0]:"v")+" "+team(S,f.a).n+(sc&&f.mvpn&&!f.wo?" · Best player: "+f.mvpn:"")+"\n"});return o}
 function awardsText(S,div){let o=head(S)+"\n"+div.toUpperCase()+" BEST PLAYER TALLY\n(Qualified: "+S.cfg.awardMin+" or more)\n";const B=mvpBoard(S,div);
  if(!B.length)o+="No best players picked yet.\n";B.forEach(x=>{o+=x.pos+(x.tie?"=":"")+". "+x.n+" ("+team(S,x.team).n+") "+x.c+(x.ok?" ✔":"")+"\n"});
  const sa=(S.awards||[]).filter(a=>!a.d||a.d==div);if(sa.length){o+="\nSEASON AWARDS\n";sa.forEach(a=>{o+=a.title+": "+a.n+(a.t?" ("+a.t+")":"")+"\n"})}return o}
@@ -336,7 +359,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const L={DIVS,CLASSES,POS,ROLES,normCoach,normAward,normCfg,normTeam,normWeek,normPlayer,regState,genCode,normCode,codeEmail,codeOk,genWeeks,dropTeam,nextSat,todayISO,addDays};
 const BUILD=window.VBL_BUILD||"site";
 let Store=null,S=null;
-const ui={tab:"table",wDiv:"Female",editC:"",tDiv:"Female",fDiv:"All",fWk:null,openTeam:"",rTeam:"",editP:"",editM:"",aTab:"league",aDiv:"Female",armed:"",armT:0,show:{},busy:{},photo:null,pend:false,copyBox:"",lastReg:"",prevTeam:"",loginErr:"",admLogin:false};
+const ui={sc:{n:0,days:null,time:"10:00",iv:"2",pd:"4",cr:"2",venue:null},sc2:{first:"",sat:true,sun:true,time:"10:00",iv:"2",pd:"4",cr:"2",venue:null},tab:"table",wDiv:"Female",editC:"",tDiv:"Female",fDiv:"All",fWk:null,openTeam:"",rTeam:"",editP:"",editM:"",aTab:"league",aDiv:"Female",armed:"",armT:0,show:{},busy:{},photo:null,pend:false,copyBox:"",lastReg:"",prevTeam:"",loginErr:"",admLogin:false};
 const mkId=()=>"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isAdm=()=>S.session.role=="admin";
 const nowMs=()=>Date.now();
@@ -347,6 +370,8 @@ function reply(err,okMsg){if(!err){if(okMsg)toast(okMsg);return true}if(err[0]==
 function arm(k){if(ui.armed===k){ui.armed="";clearTimeout(ui.armT);return true}ui.armed=k;clearTimeout(ui.armT);ui.armT=setTimeout(()=>{ui.armed="";render(true)},4000);render(true);return false}
 const armLbl=(k,t)=>ui.armed===k?"Tap again to confirm":t;
 async function copyText(txt,done){try{await navigator.clipboard.writeText(txt);toast(done||"Copied")}catch(e){ui.copyBox=txt;render(true);const ta=$("#cpbox");if(ta){ta.focus();ta.select()}toast("Copy blocked here. The text is selected: press and hold to copy.",true)}}
+function capSc(f){const d=new FormData(f);ui.sc={...ui.sc,days:d.getAll("day"),time:d.get("time")||"",iv:d.get("iv")||"2",pd:d.get("pd")||"",cr:d.get("cr")||"2",venue:d.get("venue")||""}}
+function capSc2(f){const d=new FormData(f);ui.sc2={first:d.get("first")||"",sat:d.get("sat")=="on",sun:d.get("sun")=="on",time:d.get("time")||"",iv:d.get("iv")||"2",pd:d.get("pd")||"",cr:d.get("cr")||"2",venue:d.get("venue")||""}}
 function typing(){const a=document.activeElement,v=$("#view");return !!(a&&v&&v.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!["checkbox","button","submit","file"].includes(a.type))}
 function procPhoto(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
  img.onload=()=>{URL.revokeObjectURL(u);const s=Math.min(img.width,img.height),sx=(img.width-s)/2,sy=(img.height-s)*(img.height>img.width?.2:.5),c=document.createElement("canvas");c.width=c.height=200;
@@ -389,7 +414,7 @@ function viewTable(){const div=ui.tDiv,rows=table(S,div),wi=weekInfo(S,div),pr=p
 /* ---------- fixtures ---------- */
 function matchCard(f){const sc=scoreStr(f,S),r=result(f,S),H=team(S,f.h),A=team(S,f.a);
  if(isAdm()&&ui.editM===f.id)return editMatch(f,H,A);
- const meta=[f.date?fmtDate(f.date):"Date to be set",f.time,f.venue].filter(Boolean).join(" · ");
+ const meta=[f.date?fmtDate(f.date):"Date to be set",f.time,f.court?"Court "+f.court:"",f.venue].filter(Boolean).join(" · ");
  return`<div class="mc"><div class="mt"><span>${esc(meta)}</span><span>${divTag(f.d)}${isAdm()&&!f.pub?' <span class="tag dr">Draft</span>':""}</span></div>
  <div class="mr"><span class="tm">${esc(H.n)}</span>${r&&!r.pend?`<span class="sc">${r.hs}–${r.as}</span>`:`<span class="sc v">v</span>`}<span class="tm r">${esc(A.n)}</span></div>
  ${r&&!r.pend?`<div class="sets">${r.wo?"Walkover":esc(setList(f,S).slice(0,r.hs+r.as).join("   "))}</div>`:""}
@@ -407,6 +432,7 @@ function editMatch(f,H,A){const ms=maxSets(S);let g="";
  ${mvpSelect(f,H,A)}
  <label class="f">Walkover</label><select name="wo"><option value="">No walkover</option><option value="h" ${f.wo=="h"?"selected":""}>${esc(H.n)} win by walkover</option><option value="a" ${f.wo=="a"?"selected":""}>${esc(A.n)} win by walkover</option></select>
  <div class="grid2"><div><label class="f">Date</label><input type="date" name="date" value="${f.date}"></div><div><label class="f">Time</label><input type="time" name="time" value="${f.time}"></div></div>
+ <label class="f">Court</label><select name="court"><option value="">Not set</option><option value="1" ${f.court=="1"?"selected":""}>Court 1</option><option value="2" ${f.court=="2"?"selected":""}>Court 2</option></select>
  <label class="f">Venue</label><input type="text" name="venue" value="${esc(f.venue)}">
  <div class="row" style="margin-top:10px"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-a="cancelm">Cancel</button><span class="grow"></span><button class="btn bad sm" type="button" data-a="delm" data-id="${f.id}" data-wk="${f.wk}">${armLbl("dm"+f.id,"Delete match")}</button></div></form>`}
 function viewFixtures(){if(!S.weeks.length)return`<div class="empty">No fixtures have been published yet.<br>The organiser publishes them week by week.${isAdm()?'<br><br><button class="btn pri" data-a="gotoadm" data-v="fixtures">Set up fixtures</button>':""}</div>`;
@@ -515,12 +541,34 @@ function admSchools(){let h=`<form class="card" data-f="addteam"><h3 style="marg
    h+=`<div class="card"><form data-f="team" data-id="${t.id}"><div class="grid2"><div><label class="f">Team name</label><input type="text" name="n" value="${esc(t.n)}"></div><div><label class="f">Short code (for reg. numbers)</label><input type="text" name="short" value="${esc(t.short)}" maxlength="4"></div></div>
    <div class="row" style="margin-top:8px"><button class="btn sm pri" type="submit">Save</button><button class="btn sm bad" type="button" data-a="delteam" data-id="${t.id}">${armLbl("dt"+t.id,"Remove team")}</button></div></form>
    <div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:10px">${code?`<div class="row"><span class="code">${ui.show[t.id]?esc(fmtCode(code)):"••••-••••"}</span><button class="btn sm" data-a="showcode" data-id="${t.id}">${ui.show[t.id]?"Hide":"Show"}</button>${ui.show[t.id]?`<button class="btn sm" data-a="copycode" data-id="${t.id}">Copy message</button>`:""}<button class="btn sm" data-a="newcode" data-id="${t.id}" ${ui.busy["c"+t.id]?"disabled":""}>${ui.busy["c"+t.id]?"Working…":armLbl("nc"+t.id,"New code")}</button></div>`:`<button class="btn sm gold" data-a="newcode" data-id="${t.id}" ${ui.busy["c"+t.id]?"disabled":""}>${ui.busy["c"+t.id]?"Working…":"Create access code"}</button>`}</div></div>`})});return h}
+function crSel(v,id){return`<select name="cr" id="${id}"><option value="1" ${String(v)=="1"?"selected":""}>1 court</option><option value="2" ${String(v)=="2"?"selected":""}>2 courts</option></select>`}
+function ivSel(v){return`<select name="iv"><option value="1" ${String(v)=="1"?"selected":""}>1 hour</option><option value="2" ${String(v)=="2"?"selected":""}>2 hours</option></select>`}
+function defaultDays(wk){const ex=[...new Set(wk.matches.map(m=>m.date).filter(Boolean))].sort().slice(0,5);if(ex.length>1)return ex;const b=addDays(nextSat(todayISO()),(wk.n-1)*7);return[b,addDays(b,1)]}
+function schedCards(){if(!S.weeks.some(w=>w.matches.length))return"";const sc=ui.sc,sc2=ui.sc2,cur=currentWeek(S);
+ let wk=S.weeks.find(w=>w.n==sc.n);if(!wk){wk=S.weeks.find(w=>w.n==cur)||S.weeks[0];sc.n=wk.n;sc.days=null}
+ if(!sc.days)sc.days=defaultDays(wk);const venue=sc.venue==null?S.cfg.venue:sc.venue,v2=sc2.venue==null?S.cfg.venue:sc2.venue;
+ const perDay=Math.max(1,Math.round(+sc.pd)||1),sl=sc.days.filter(Boolean).length*perDay,ok=sl>=wk.matches.length;
+ const cur1=schedSummary(S,wk);
+ return`<form class="card" data-f="schedwk"><h3 style="margin-top:0">Schedule one week</h3><p class="muted sm" style="margin-top:0">Choose the days this week is played: Saturday, Sunday, or a public holiday. Matches are placed in time slots 1 or 2 hours apart. With 2 courts, two matches are played in each slot.</p>
+ <label class="f" for="scn">Week</label><select id="scn" name="n" data-c="scweek">${S.weeks.filter(w=>w.matches.length).map(w=>`<option value="${w.n}" ${w.n==wk.n?"selected":""}>Week ${w.n} (${w.matches.length} match${w.matches.length==1?"":"es"})${w.n==cur?" · current":""}</option>`).join("")}</select>
+ ${cur1?`<p class="muted sm" style="margin:6px 0 0">Now: ${esc(cur1)}</p>`:""}
+ <label class="f">Playing days</label>${sc.days.map((d,i)=>`<div class="row" style="margin-bottom:6px"><input type="date" name="day" value="${esc(d)}" aria-label="Playing day ${i+1}" style="flex:1"><span class="muted sm" style="min-width:64px">${esc(fmtDate(d))}</span>${sc.days.length>1?`<button type="button" class="btn sm" data-a="scrmday" data-i="${i}" aria-label="Remove day ${i+1}">Remove</button>`:""}</div>`).join("")}
+ <button type="button" class="btn sm" data-a="scaddday">Add another day (for example a public holiday)</button>
+ <div class="grid2" style="margin-top:8px"><div><label class="f" for="sct">First kick-off</label><input type="time" id="sct" name="time" value="${esc(sc.time)}"></div><div><label class="f" for="sci">Gap between matches</label>${ivSel(sc.iv).replace("<select ",'<select id="sci" ')}</div></div>
+ <div class="grid2"><div><label class="f" for="scp">Matches per day</label><input type="number" id="scp" name="pd" min="1" max="12" value="${esc(sc.pd)}"></div><div><label class="f" for="scc">Courts</label>${crSel(sc.cr,"scc")}</div></div>
+ <label class="f" for="scv">Venue (optional)</label><input type="text" id="scv" name="venue" value="${esc(venue)}">
+ <div class="msg ${ok?"":"wn"}">${wk.matches.length} match${wk.matches.length==1?"":"es"} to place. ${sc.days.filter(Boolean).length} day${sc.days.filter(Boolean).length==1?"":"s"} × ${perDay} per day = ${sl} slot${sl==1?"":"s"}${ok?".":". That is not enough: add a day or raise matches per day."}</div>
+ <div class="row"><button class="btn pri" type="submit">Schedule week ${wk.n}</button></div></form>
+ <form class="card" data-f="schedall"><h3 style="margin-top:0">Schedule every week on weekends</h3><p class="muted sm" style="margin-top:0">Week 1 starts on the first Saturday you pick, then one week later each time. Use this for the whole season, then fix any public-holiday week with the card above. It replaces the dates and times of every match.</p>
+ <div class="grid2"><div><label class="f" for="sa1">First Saturday</label><input type="date" id="sa1" name="first" value="${esc(sc2.first||nextSat(todayISO()))}"></div><div><label class="f">Play on</label><div class="row" style="min-height:42px"><label style="display:flex;align-items:center"><input type="checkbox" name="sat" ${sc2.sat?"checked":""}>Saturday</label><label style="display:flex;align-items:center"><input type="checkbox" name="sun" ${sc2.sun?"checked":""}>Sunday</label></div></div></div>
+ <div class="grid2"><div><label class="f" for="sa2">First kick-off</label><input type="time" id="sa2" name="time" value="${esc(sc2.time)}"></div><div><label class="f" for="sa3">Gap between matches</label>${ivSel(sc2.iv).replace("<select ",'<select id="sa3" ')}</div></div>
+ <div class="grid2"><div><label class="f" for="sa4">Matches per day</label><input type="number" id="sa4" name="pd" min="1" max="12" value="${esc(sc2.pd)}"></div><div><label class="f" for="sa6">Courts</label>${crSel(sc2.cr,"sa6")}</div></div>
+ <label class="f" for="sa5">Venue (optional)</label><input type="text" id="sa5" name="venue" value="${esc(v2)}">
+ <div class="row" style="margin-top:10px"><button class="btn" type="submit">${armLbl("sall","Schedule all weeks")}</button></div></form>`}
 function admFixtures(){const dv=ui.aDiv,tms=S.teams.filter(t=>t.d==dv);
  let h=segDiv("adiv",dv,false)+`<div class="card"><h3 style="margin-top:0">Generate the season</h3><p class="muted sm" style="margin-top:0">Builds every ${dv.toLowerCase()} match, one round per week, as <b>drafts</b>. Schools see nothing until you publish a week. Generating again replaces this division's matches and results.</p>
  <div class="row"><button class="btn pri" data-a="gen" data-v="1">${armLbl("g1","Single round-robin")}</button><button class="btn" data-a="gen" data-v="2">${armLbl("g2","Home and away")}</button></div></div>
- <form class="card" data-f="sched"><h3 style="margin-top:0">Set dates</h3><p class="muted sm" style="margin-top:0">Week 1 on the start date, then one week per gap. Applies to every match in every week.</p>
- <div class="grid2"><div><label class="f">Week 1 date</label><input type="date" name="start" value="${L.nextSat(L.todayISO())}"></div><div><label class="f">Days between weeks</label><input type="number" name="gap" value="7" min="0" max="60"></div></div>
- <div class="grid2"><div><label class="f">Kick-off time</label><input type="time" name="time" value="10:00"></div><div><label class="f">Venue (optional)</label><input type="text" name="venue" value="${esc(S.cfg.venue)}"></div></div><div class="row" style="margin-top:10px"><button class="btn" type="submit">Set dates</button></div></form>
+ ${schedCards()}
  <form class="card" data-f="addm"><h3 style="margin-top:0">Add one match</h3><div class="grid2"><div><label class="f">Week</label><input type="number" name="n" min="1" value="${Math.max(1,currentWeek(S))}"></div><div><label class="f">Division</label><input type="text" value="${dv}" disabled></div></div>
  <div class="grid2"><div><label class="f">Home</label><select name="h">${tms.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join("")}</select></div><div><label class="f">Away</label><select name="a">${tms.map((t,i)=>`<option value="${t.id}" ${i==1?"selected":""}>${esc(t.n)}</option>`).join("")}</select></div></div><div class="row" style="margin-top:10px"><button class="btn" type="submit">Add match</button></div></form>
  <h2>Weeks</h2>`;
@@ -560,6 +608,8 @@ const A={
  gotoreg(b){ui.tab="register";ui.rTeam=b.dataset.id;render(true)},
  editp(b){ui.editP=b.dataset.id;ui.photo=null;render(true);window.scrollTo(0,0)},cancelp(){ui.editP="";ui.photo=null;render(true)},
  nophoto(){ui.photo="";render(true)},
+ scaddday(b){const f=b.closest("form");capSc(f);if(ui.sc.days.length>=5)return toast("Up to 5 playing days in one week.",true);ui.sc.days.push("");render(true)},
+ scrmday(b){const f=b.closest("form");capSc(f);ui.sc.days.splice(+b.dataset.i,1);render(true)},
  editc(b){ui.editC=b.dataset.id;render(true);const n=$("#cn");if(n)n.scrollIntoView({block:"center"})},cancelc(){ui.editC="";render(true)},
  async delc(b){if(!arm("dc"+b.dataset.id))return;reply(await Store.deleteCoach(b.dataset.id),"Coach removed")},
  async delaward(b){if(!arm("da"+b.dataset.id))return;reply(await Store.saveAwards(S.awards.filter(a=>a.id!=b.dataset.id)),"Award removed")},
@@ -585,14 +635,19 @@ const FORMS={
   reply(await Store.saveCfg({name:d.get("name"),host:d.get("host"),venue:d.get("venue"),scoring:d.get("scoring"),awardMin:d.get("awardMin"),regOpens:o,regCloses:c}),"Saved")},
  async addteam(f){const d=new FormData(f);const e=await Store.saveTeam({n:d.get("n"),d:d.get("d")});if(reply(e,"Team added"))f.reset()},
  async team(f){const d=new FormData(f),t=team(S,f.dataset.id);reply(await Store.saveTeam({id:t.id,n:d.get("n"),d:t.d,short:d.get("short")}),"Saved")},
- async sched(f){const d=new FormData(f),r=scheduleWeeks(S,d.get("start"),d.get("gap"),d.get("time"),d.get("venue"));if(r.err)return toast(r.err,true);if(!r.weeks.length)return toast("Generate fixtures first.",true);reply(await Store.saveWeeks(r.weeks),"Dates set")},
+ async schedwk(f){capSc(f);const n=+ui.sc.n,r=scheduleWeek(S,n,ui.sc.days,ui.sc.time,ui.sc.iv,ui.sc.pd,ui.sc.venue,ui.sc.cr);if(r.err)return toast(r.err,true);
+  if(reply(await Store.saveWeeks([r.week]),"Week "+n+" scheduled: "+schedSummary(S,r.week))){ui.sc.days=null}},
+ async schedall(f){capSc2(f);const c=ui.sc2,any=S.weeks.some(w=>w.matches.some(m=>m.date||m.time));
+  if(any&&!arm("sall"))return;if(!any)ui.armed="";
+  const r=scheduleWeekends(S,c.first,c.sat,c.sun,c.time,c.iv,c.pd,c.venue,c.cr);if(r.err)return toast(r.err,true);
+  if(reply(await Store.saveWeeks(r.weeks),r.count+" week"+(r.count==1?"":"s")+" scheduled")){ui.sc.days=null;render(true)}},
  async addm(f){const d=new FormData(f),r=addMatch(S,d.get("n"),ui.aDiv,d.get("h"),d.get("a"),mkId);if(r.err)return toast(r.err,true);reply(await Store.saveWeeks([r.week]),"Match added to week "+r.week.n+" (draft until you publish it)")},
  async match(f){const d=new FormData(f),w=cloneWeeks(S.weeks).find(x=>x.n==f.dataset.wk),m=w.matches.find(x=>x.id==f.dataset.id);
   for(let i=0;i<10;i++){const v=d.get("s"+i);m.sets[i]=v==null||v===""?"":+v}
   m.wo=d.get("wo")||"";const mv=d.get("mvp")||"";
   if(!mv){m.mvp="";m.mvpn="";m.mvpt=""}else{const pl=[...(S.players[m.h]||[]),...(S.players[m.a]||[])].find(p=>p.id==mv);
    if(pl){m.mvp=pl.id;m.mvpn=pl.n;m.mvpt=pl.team}else if(mv!=m.mvp)return toast("Pick the best player from one of the two teams.",true)}
-  m.date=d.get("date")||"";m.time=d.get("time")||"";m.venue=clean(d.get("venue"));
+  m.date=d.get("date")||"";m.time=d.get("time")||"";m.court=d.get("court")||"";m.venue=clean(d.get("venue"));
   const e=m.wo?"":checkSets(m,S);if(e)return toast(e,true);const r=result(m,S);
   if(!m.wo&&!r&&m.sets.some(v=>v!==""))toast("Result saved, but the match is not finished yet, so it does not count in the table.");
   const err=await Store.saveWeeks([w]);if(reply(err,r&&!r.pend?"Result saved":null)){ui.editM="";render(true)}},
@@ -618,7 +673,8 @@ const FORMS={
 };
 const CH={
  fwk(el){ui.fWk=el.value=="all"?"all":+el.value;render(true)},
- rteam(el){ui.rTeam=el.value;ui.editP="";ui.photo=null;render(true)}
+ rteam(el){ui.rTeam=el.value;ui.editP="";ui.photo=null;render(true)},
+ scweek(el){capSc(el.closest("form"));ui.sc.n=+el.value;ui.sc.days=null;render(true)}
 };
 
 /* ---------- wiring ---------- */
